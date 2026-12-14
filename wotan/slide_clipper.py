@@ -9,7 +9,7 @@ def clipit(data, low, high, method, center):
         mid = np.nanmedian(data)
     else:
         mid = np.nanmean(data)
-    data = np.nan_to_num(data)
+    data = np.nan_to_num(np.asarray(data, dtype=float), nan=np.nan)
     diff = data - mid
 
     if method == 'mad':

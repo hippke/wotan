@@ -59,3 +59,17 @@ def test_clipping_is_local_not_global():
     out = slide_clip(t, f, window_length=1.0, low=8, high=8)  # 8 x MAD = 5.4 sigma
     away = (np.abs(t - 10) > 1.0) & (t < 19.5)
     assert not np.isnan(out[away]).any()
+
+
+def test_std_clipping_preserves_missing_flux():
+    t = np.arange(6.0)
+    flux = np.array([1.0, 1.0, np.nan, 1.0, 1.0, 1.0])
+    out = slide_clip(t, flux, window_length=20.0, method='std')
+    np.testing.assert_array_equal(out, flux)
+
+
+def test_integer_flux_can_be_clipped_to_nan():
+    t = np.arange(6.0)
+    flux = np.array([1, 1, 8, 1, 1, 1])
+    out = slide_clip(t, flux, window_length=20.0)
+    np.testing.assert_array_equal(out, [1, 1, np.nan, 1, 1, 1])
