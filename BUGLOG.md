@@ -410,3 +410,14 @@ Notes N-1…N-4 and N-6…N-8 of earlier drafts are now BUG-025…BUG-031.
   spread, points without a trend get weight 0, the convergence test uses nanmax, and
   the outer function is compiled without fastmath.
   Test: `test_lowess_deep_transit_gives_a_finite_trend`.
+
+
+## Found after 2.1.1 (PR #101, 2026-12-14)
+
+- `slide_clip`: missing flux (NaN) was set to 0.0 before the clipping threshold was
+  computed. With `method='std'` the zeros inflated the scatter and came back as 0.0;
+  with the default MAD they came back as 0.0 when the flux was centred on zero
+  (detrended residuals) or when a gap filled most of a window. Integer flux raised a
+  `ValueError` instead of clipping to NaN. Now NaN stays NaN and the data are cast to
+  float. Tests: `test_std_clipping_preserves_missing_flux`,
+  `test_integer_flux_can_be_clipped_to_nan`.
