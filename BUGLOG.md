@@ -421,3 +421,12 @@ Notes N-1…N-4 and N-6…N-8 of earlier drafts are now BUG-025…BUG-031.
   `ValueError` instead of clipping to NaN. Now NaN stays NaN and the data are cast to
   float. Tests: `test_std_clipping_preserves_missing_flux`,
   `test_integer_flux_can_be_clipped_to_nan`.
+
+
+## Found after 2.1.2 (PR #102, 2026-12-26)
+
+- `ridge`/`lasso`/`elasticnet`: a segment shorter than two windows (a short light
+  curve, or a short or one-point segment left by gap splitting) gave the Gaussian basis
+  fewer than two centers, and `flatten` crashed with `IndexError`. The basis now has at
+  least two centers, and a segment with a single distinct time gets a finite width.
+  Test: `test_gaussian_basis_regressions_handle_short_segments`.
