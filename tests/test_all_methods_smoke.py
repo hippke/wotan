@@ -87,6 +87,21 @@ def test_gaussian_basis_regressions_run(method, data):
     assert np.max(np.abs(trend - true)) < 2e-2
 
 
+@pytest.mark.parametrize("method", ["ridge", "lasso", "elasticnet"])
+def test_gaussian_basis_regressions_handle_short_segments(method):
+    pytest.importorskip("sklearn")
+    # A light curve shorter than two default windows (default window_length=2)
+    t = np.linspace(0, 3, 60)
+    f = 1 + 1e-3 * np.sin(t)
+    trend = flatten(t, f, method=method, return_trend=True)[1]
+    assert np.isfinite(trend).all()
+    # A gapped light curve whose middle segment is a single point
+    t2 = np.concatenate([np.linspace(0, 10, 200), [30.0], np.linspace(50, 60, 100)])
+    f2 = 1 + 1e-3 * np.sin(t2)
+    flat, trend = flatten(t2, f2, window_length=3.0, method=method, return_trend=True)
+    assert np.isfinite(trend).all() and np.isfinite(flat).all()
+
+
 @pytest.mark.parametrize("method", ["medfilt", "savgol"])
 def test_cadence_based_methods_are_the_scipy_filters(method, data):
     from scipy.signal import medfilt, savgol_filter
