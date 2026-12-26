@@ -27,7 +27,9 @@ def regression(time, flux, method, window_length, cval, mask=None):
         def fit(self, X, y=None):
             # create N centers spread along the data range
             self.centers_ = np.linspace(X.min(), X.max(), self.N)
-            self.width_ = self.width_factor * (self.centers_[1] - self.centers_[0])
+            span = self.centers_[1] - self.centers_[0]
+            # A single distinct time has no natural width; avoid division by zero
+            self.width_ = self.width_factor * span if span > 0 else 1.0
             return self
             
         def transform(self, X):
@@ -45,7 +47,9 @@ def regression(time, flux, method, window_length, cval, mask=None):
         regression_method = ElasticNet(alpha=cval * offset, max_iter=max_iter, tol=tol)
 
     duration = np.max(time) - np.min(time)
-    no_knots = int(duration / window_length)
+    # The Gaussian basis needs at least two centers: a segment shorter than two
+    # windows (or a one-point segment) otherwise crashes in GF.fit
+    no_knots = max(2, int(duration / window_length))
     X = time[:, np.newaxis]
     if mask is None:
         mask = np.ones(len(time))
