@@ -73,3 +73,14 @@ def test_integer_flux_can_be_clipped_to_nan():
     flux = np.array([1, 1, 8, 1, 1, 1])
     out = slide_clip(t, flux, window_length=20.0)
     np.testing.assert_array_equal(out, [1, 1, np.nan, 1, 1, 1])
+
+
+def test_masked_flux_matches_nan_without_changing_input():
+    t = np.arange(6.0)
+    flux = np.ma.array([1, 2, 3, 4, 5, 6], mask=[0, 0, 1, 0, 0, 0])
+    expected = [1, 2, np.nan, 4, 5, 6]
+    for method in ('mad', 'std'):
+        out = slide_clip(t, flux, window_length=20.0, method=method)
+        np.testing.assert_array_equal(out, expected)
+    np.testing.assert_array_equal(flux.data, [1, 2, 3, 4, 5, 6])
+    np.testing.assert_array_equal(flux.mask, [0, 0, 1, 0, 0, 0])
