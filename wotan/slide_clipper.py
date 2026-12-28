@@ -30,8 +30,8 @@ def slide_clip(time, data, window_length, low=3, high=3, method=None, center=Non
     ----------
     time : array-like
         Time values
-    flux : array-like
-        Flux values for every time point
+    data : array-like
+        Flux values for every time point. Masked samples are treated as NaN.
     window_length : float
         The length of the filter window in units of ``time`` (usually days)
     low : float or int
@@ -59,6 +59,9 @@ def slide_clip(time, data, window_length, low=3, high=3, method=None, center=Non
         raise ValueError("method must be 'mad' or 'std'")
     if center not in ('median', 'mean'):
         raise ValueError("center must be 'median' or 'mean'")
+
+    if np.ma.isMaskedArray(data):
+        data = data.astype(float).filled(np.nan)
 
     low_index = np.min(time)
     hi_index = np.max(time)
