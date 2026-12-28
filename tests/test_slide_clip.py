@@ -84,3 +84,34 @@ def test_masked_flux_matches_nan_without_changing_input():
         np.testing.assert_array_equal(out, expected)
     np.testing.assert_array_equal(flux.data, [1, 2, 3, 4, 5, 6])
     np.testing.assert_array_equal(flux.mask, [0, 0, 1, 0, 0, 0])
+
+
+@pytest.mark.parametrize('method', ['mad', 'std'])
+@pytest.mark.parametrize('bad', [0, 300, 999])  # first, inner and last sample
+def test_invalid_time_only_loses_its_own_sample(method, bad):
+    t, f = lc()
+    f[500] += 0.05
+    mask = np.zeros(len(t), dtype=bool)
+    mask[bad] = True
+    expected = np.full(len(t), np.nan)
+    expected[~mask] = slide_clip(t[~mask], f[~mask], 1.0, method=method)
+    t_nan = np.where(mask, np.nan, t)
+    for time in (np.ma.array(t, mask=mask), t_nan):
+        out = slide_clip(time, f, 1.0, method=method)
+        np.testing.assert_array_equal(out, expected)
+    assert np.isnan(expected[500]) and np.isfinite(expected).sum() > 0.9 * len(t)
+
+
+def test_no_valid_time_gives_all_nan():
+    t, f = lc(n=10)
+    out = slide_clip(np.ma.array(t, mask=True), f, 1.0)
+    assert out.shape == f.shape and np.isnan(out).all()
+
+
+def test_astropy_time_is_accepted():
+    Time = pytest.importorskip('astropy.time').Time
+    t, f = lc()
+    f[300] += 0.05
+    # 0.99 d: no sample sits on a window edge, where round-off in the JD would decide
+    out = slide_clip(Time(t + 2459000, format='jd'), f, 0.99)
+    np.testing.assert_array_equal(out, slide_clip(t, f, 0.99))
