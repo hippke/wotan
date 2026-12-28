@@ -430,3 +430,15 @@ Notes N-1…N-4 and N-6…N-8 of earlier drafts are now BUG-025…BUG-031.
   fewer than two centers, and `flatten` crashed with `IndexError`. The basis now has at
   least two centers, and a segment with a single distinct time gets a finite width.
   Test: `test_gaussian_basis_regressions_handle_short_segments`.
+
+
+## Found after 2.1.3 (PR #103, 2026-12-28)
+
+- `slide_clip`: the mask of a masked flux array was ignored. With `method='std'`, and
+  for integer flux also with the default MAD, the values under the mask came back as
+  valid flux and could shift the clipping threshold. Masked flux is now treated as NaN.
+  Test: `test_masked_flux_matches_nan_without_changing_input`.
+- `slide_clip`: one masked or NaN time stamp stopped the sliding window, so all later
+  samples (or all samples) came back as NaN. Now only the sample without a valid time
+  is NaN. Tests: `test_invalid_time_only_loses_its_own_sample`,
+  `test_no_valid_time_gives_all_nan`.
