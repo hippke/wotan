@@ -451,3 +451,23 @@ Notes N-1…N-4 and N-6…N-8 of earlier drafts are now BUG-025…BUG-031.
   on to the fit. Rows with a non-finite value in any column are now dropped. Finite
   negative values and zero are kept as before.
   Test: `test_cleaned_array_drops_negative_infinity_in_any_column`.
+
+
+## Found after 2.1.5 (audit of the code against the paper, 2026-12-29)
+
+- `slide_clip`: every window wrote its clipping result into all of its samples, so
+  each sample kept the decision of the last window that contained it (centred about
+  `window_length/2` later), not of its own window. Near steps, trends and flares the
+  clipping mask was shifted forward in time; a two-sample array came back as NaN. Now
+  each sample is judged by the window centred on it, including the first and last
+  sample. Tests: `test_each_sample_is_judged_by_the_window_centred_on_it`,
+  `test_two_samples_are_not_lost`.
+- `gp` with `kernel='periodic_auto'`: `scipy.signal.lombscargle` takes angular
+  frequencies, but got 1/P, so the period search ran from 2π cadences to 2π time spans
+  (a 0.4 d period at 0.1 d cadence could not be found). It now runs from two cadences
+  (Nyquist) to the time span.
+  Test: `test_periodic_auto_searches_periods_from_nyquist_to_the_span`.
+- `biweight`, `andrewsinewave`, `welsch`: `ZeroDivisionError` when no sample of a
+  window lies inside the cut-off (possible for `cval < 1`). The estimate now stays at
+  the current center, as `tau` does.
+  Test: `test_iterative_estimators_keep_the_median_when_no_sample_is_inside_the_cutoff`.
