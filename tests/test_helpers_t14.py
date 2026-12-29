@@ -61,6 +61,16 @@ def test_cleaned_array_drops_nan_inf_and_none_keeping_order():
     assert ct.dtype == cy.dtype == float
 
 
+def test_cleaned_array_drops_negative_infinity_in_any_column():
+    t = np.array([-1.0, -np.inf, 2.0, 3.0, 4.0])
+    y = np.array([0.0, 1.0, -np.inf, 3.0, -4.0])
+    dy = np.array([0.1, 0.2, 0.3, -np.inf, 0.5])
+    ct, cy, cdy = cleaned_array(t, y, dy)
+    np.testing.assert_array_equal(ct, [-1.0, 4.0])
+    np.testing.assert_array_equal(cy, [0.0, -4.0])
+    np.testing.assert_array_equal(cdy, [0.1, 0.5])
+
+
 def test_cleaned_array_with_uncertainties():
     t = np.array([1.0, 2.0, 3.0, 4.0])
     y = np.array([1.0, np.nan, 3.0, 4.0])
