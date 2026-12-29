@@ -143,6 +143,26 @@ def test_periodic_gp_requires_a_valid_period(data):
         flatten(t, f, method="gp", kernel="periodic", kernel_size=3.0, kernel_period=-2.0)
 
 
+@pytest.mark.parametrize("period", [0.4, 3.0])
+def test_periodic_auto_searches_periods_from_nyquist_to_the_span(period, monkeypatch):
+    # scipy's lombscargle takes angular frequencies. Passing 1/P instead searched
+    # periods from 2 pi cadences to 2 pi spans: 0.4 d at a 0.1 d cadence was missed.
+    kernels = pytest.importorskip("sklearn.gaussian_process.kernels")
+    seen = []
+    original = kernels.ExpSineSquared
+
+    def spy(length_scale, periodicity, *args, **kwargs):
+        seen.append(periodicity)
+        return original(length_scale, periodicity, *args, **kwargs)
+
+    monkeypatch.setattr(kernels, "ExpSineSquared", spy)
+    t = np.arange(0.0, 20.0, 0.1)
+    rng = np.random.default_rng(4)
+    f = 1 + 0.01 * np.sin(2 * np.pi * t / period) + rng.normal(0, 1e-3, t.size)
+    flatten(t, f, method="gp", kernel="periodic_auto", kernel_size=1.0)
+    assert len(seen) == 1 and seen[0] == pytest.approx(period, rel=0.01)
+
+
 def test_supersmoother_cval_controls_the_bass_enhancement(data):
     pytest.importorskip("supersmoother")
     t, f, _ = data

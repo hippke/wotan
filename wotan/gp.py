@@ -91,9 +91,12 @@ def make_gp(time, flux, mask, kernel, kernel_size, kernel_period, robust, verbos
         if kernel == 'periodic_auto':
             time_span = numpy.max(masked_time) - numpy.min(masked_time)
             cadence = numpy.nanmedian(numpy.diff(masked_time))
-            freqs = numpy.geomspace(1/time_span, 1/cadence, constants.LS_FREQS)
-            pgram = lombscargle(masked_time, masked_flux, freqs)
-            kernel_period = 1 / freqs[numpy.argmax(pgram)] * 2 * numpy.pi
+            # Periods from two cadences (Nyquist) to the time span. A period of one
+            # cadence is an alias of a constant offset for even sampling. scipy's
+            # lombscargle expects angular frequencies (2 pi / period)
+            freqs = numpy.geomspace(1/time_span, 1/(2*cadence), constants.LS_FREQS)
+            pgram = lombscargle(masked_time, masked_flux, 2 * numpy.pi * freqs)
+            kernel_period = 1 / freqs[numpy.argmax(pgram)]
         else:
             if kernel_period is None:
                 raise ValueError('kernel_period must be specified')
