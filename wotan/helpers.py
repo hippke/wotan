@@ -16,11 +16,11 @@ def as_float(values):
 def cleaned_array(t, y, dy=None):
     """Takes numpy arrays with masks and non-float values.
     Returns unmasked cleaned arrays: the points where all values are valid (not
-    None, not NaN, not +inf, not masked)."""
+    None, not NaN, not infinite, not masked)."""
 
     arrays = [as_float(t), as_float(y)] + ([as_float(dy)] if dy is not None else [])
     valid = np.ones(len(arrays[1]), dtype=bool)
     for values in arrays:
-        valid &= ~np.isnan(values) & (values < np.inf)
+        valid &= np.isfinite(values)
     cleaned = tuple(values[valid] for values in arrays)
     return cleaned
