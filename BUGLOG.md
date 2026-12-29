@@ -442,3 +442,12 @@ Notes N-1…N-4 and N-6…N-8 of earlier drafts are now BUG-025…BUG-031.
   samples (or all samples) came back as NaN. Now only the sample without a valid time
   is NaN. Tests: `test_invalid_time_only_loses_its_own_sample`,
   `test_no_valid_time_gives_all_nan`.
+
+
+## Found after 2.1.4 (PR #104, 2026-12-29)
+
+- `cleaned_array` (used by `rspline`, `pspline` and `gp`): only NaN, None, masked and
+  `+inf` values were removed; `-inf` in time, flux or uncertainty was kept and passed
+  on to the fit. Rows with a non-finite value in any column are now dropped. Finite
+  negative values and zero are kept as before.
+  Test: `test_cleaned_array_drops_negative_infinity_in_any_column`.
