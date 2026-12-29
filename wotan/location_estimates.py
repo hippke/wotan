@@ -94,6 +94,9 @@ def _irls_step(data, center, cmad, method_code):
             weight = exp(-(dmad ** 2) / 2)
         sum_dw += distance * weight
         sum_w += weight
+    # No sample inside the cut-off (possible for cval < 1): keep the current center
+    if sum_w == 0:
+        return center
     return center + sum_dw / sum_w
 
 

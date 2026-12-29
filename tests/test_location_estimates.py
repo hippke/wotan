@@ -220,3 +220,12 @@ def test_estimators_do_not_modify_their_input():
     for name, fn in raw.items():
         fn(x)
         np.testing.assert_array_equal(x, x0, err_msg=name)
+
+
+@pytest.mark.parametrize("method_code", [1, 2, 3])  # biweight, andrewsinewave, welsch
+def test_iterative_estimators_keep_the_median_when_no_sample_is_inside_the_cutoff(method_code):
+    # Median 0 and MAD 1; with cval = 0.3 every sample lies beyond the cut-off
+    # (cval * MAD, or pi * cval * MAD for Andrews), so all weights are zero.
+    # This used to raise ZeroDivisionError.
+    x = np.concatenate([-np.ones(10), np.ones(10)])
+    assert location_iter(x.copy(), 0.3, method_code) == 0.0
