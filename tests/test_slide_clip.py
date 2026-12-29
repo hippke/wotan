@@ -115,3 +115,36 @@ def test_astropy_time_is_accepted():
     # 0.99 d: no sample sits on a window edge, where round-off in the JD would decide
     out = slide_clip(Time(t + 2459000, format='jd'), f, 0.99)
     np.testing.assert_array_equal(out, slide_clip(t, f, 0.99))
+
+
+def centred_window_reference(t, f, window_length, low, high, method, center):
+    """Each sample is judged against its own window only: the samples with
+    t_i - w/2 <= t < t_i + w/2 (brute force)."""
+    out = np.full(len(t), np.nan)
+    for i in range(len(t)):
+        w = f[(t >= t[i] - window_length / 2) & (t < t[i] + window_length / 2)]
+        mid = np.nanmedian(w) if center == 'median' else np.nanmean(w)
+        scale = np.nanmedian(np.abs(w - mid)) if method == 'mad' else np.nanstd(w)
+        d = f[i] - mid
+        if -low * scale <= d <= high * scale:
+            out[i] = f[i]
+    return out
+
+
+@pytest.mark.parametrize('method,center', [('mad', 'median'), ('std', 'mean')])
+def test_each_sample_is_judged_by_the_window_centred_on_it(method, center):
+    # A step in level: points just before the step must be judged with their own
+    # window (half low, half high), not with a window centred w/2 later.
+    rng = np.random.default_rng(3)
+    t = np.linspace(0, 10, 501)
+    f = np.where(t < 5.0, 1.0, 1.05) + rng.normal(0, 1e-4, len(t))
+    f[[100, 300, 400]] += 0.01  # isolated outliers
+    out = slide_clip(t, f, window_length=1.0, low=3, high=3, method=method, center=center)
+    ref = centred_window_reference(t, f, 1.0, 3, 3, method, center)
+    np.testing.assert_array_equal(out, ref)
+    assert np.isnan(out[[100, 300, 400]]).all()
+
+
+def test_two_samples_are_not_lost():
+    out = slide_clip(np.array([0.0, 1.0]), np.array([1.0, 1.0]), window_length=5.0)
+    np.testing.assert_array_equal(out, [1.0, 1.0])

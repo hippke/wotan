@@ -27,6 +27,9 @@ def clipit(data, low, high, method, center):
 def slide_clip(time, data, window_length, low=3, high=3, method=None, center=None):
     """Sliding time-windowed outlier clipper.
 
+    Each sample is compared with the middle point and the scatter of the window
+    centred on its own time stamp; ``time`` must be sorted (ascending).
+
     Parameters
     ----------
     time : array-like
@@ -76,24 +79,23 @@ def slide_clip(time, data, window_length, low=3, high=3, method=None, center=Non
                 time[valid], data[valid], window_length, low, high, method, center)
         return clipped_data
 
-    low_index = np.min(time)
-    hi_index = np.max(time)
     idx_start = 0
     idx_end = 0
     size = len(time)
     half_window = window_length / 2
     clipped_data = np.full(size, np.nan)
     for i in range(size):
-        if time[i] > low_index and time[i] < hi_index:
-            # Nice style would be:
-            #   idx_start = numpy.argmax(time > time[i] - window_length/2)
-            #   idx_end = numpy.argmax(time > time[i] + window_length/2)
-            # But that's too slow (factor 10). Instead, we write:
-            while time[idx_start] < time[i] - half_window:
-                idx_start += 1
-            while idx_end < size and time[idx_end] < time[i] + half_window:
-                idx_end += 1
-            # Clip the current sliding segment
-            clipped_data[idx_start:idx_end] = clipit(
-                data[idx_start:idx_end], low, high, method, center)
+        # Window centred on time[i]: all samples with
+        # time[i] - window_length/2 <= time < time[i] + window_length/2.
+        # Nice style would be:
+        #   idx_start = numpy.argmax(time >= time[i] - window_length/2)
+        #   idx_end = numpy.argmax(time >= time[i] + window_length/2)
+        # But that's too slow (factor 10). Instead, we write:
+        while time[idx_start] < time[i] - half_window:
+            idx_start += 1
+        while idx_end < size and time[idx_end] < time[i] + half_window:
+            idx_end += 1
+        # Sample i is clipped (or kept) by the statistics of its own window only
+        clipped_data[i] = clipit(
+            data[idx_start:max(idx_end, i + 1)], low, high, method, center)[i - idx_start]
     return clipped_data
