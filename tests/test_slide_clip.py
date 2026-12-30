@@ -68,6 +68,19 @@ def test_std_clipping_preserves_missing_flux():
     np.testing.assert_array_equal(out, flux)
 
 
+@pytest.mark.parametrize("method", ["std", "mad"])
+@pytest.mark.parametrize("center", ["mean", "median"])
+def test_infinite_flux_is_missing_and_does_not_hide_outlier(method, center):
+    flux = np.array([1., 1.1, np.inf, 1.2, 12., 1.05, -np.inf, .95, 1., 1.1])
+    original = flux.copy()
+    time = np.arange(len(flux), dtype=float)
+    options = dict(window_length=40., high=2, method=method, center=center)
+    expected = slide_clip(time, np.where(np.isfinite(flux), flux, np.nan), **options)
+    assert np.isnan(expected[[2, 4, 6]]).all()
+    np.testing.assert_array_equal(slide_clip(time, flux, **options), expected)
+    np.testing.assert_array_equal(flux, original)
+
+
 def test_integer_flux_can_be_clipped_to_nan():
     t = np.arange(6.0)
     flux = np.array([1, 1, 8, 1, 1, 1])
