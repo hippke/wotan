@@ -471,3 +471,14 @@ Notes N-1…N-4 and N-6…N-8 of earlier drafts are now BUG-025…BUG-031.
   window lies inside the cut-off (possible for `cval < 1`). The estimate now stays at
   the current center, as `tau` does.
   Test: `test_iterative_estimators_keep_the_median_when_no_sample_is_inside_the_cutoff`.
+
+
+## Found after 2.1.6 (PR #105 by @Bulquerque, 2026-12-30)
+
+- `slide_clip`: an infinite flux value was not treated as missing. It entered the
+  window statistics (mean and standard deviation, or the mean-centred MAD), so a finite
+  outlier in the same window was not clipped, and the infinite value itself came back
+  as +-1.8e308. Only `method='mad'` with `center='median'` was unaffected. Both signs of
+  infinity are now set to NaN on the working copy before clipping; the input array is
+  unchanged.
+  Test: `test_infinite_flux_is_missing_and_does_not_hide_outlier`.
