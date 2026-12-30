@@ -36,7 +36,7 @@ def slide_clip(time, data, window_length, low=3, high=3, method=None, center=Non
         Time values. Samples whose time is masked or not finite are ignored, and
         returned as NaN.
     data : array-like
-        Flux values for every time point. Masked samples are treated as NaN.
+        Flux values for every time point. Masked or non-finite samples are treated as NaN.
     window_length : float
         The length of the filter window in units of ``time`` (usually days)
     low : float or int
@@ -69,6 +69,7 @@ def slide_clip(time, data, window_length, low=3, high=3, method=None, center=Non
         time = time.jd
     time = as_float(time)
     data = as_float(data)
+    data[~np.isfinite(data)] = np.nan
 
     # Samples without a valid time can not be placed in any window
     valid = np.isfinite(time)
