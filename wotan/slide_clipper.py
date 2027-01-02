@@ -2,16 +2,16 @@ import numpy as np
 from wotan.helpers import as_float
 
 
-def clipit(data, low, high, method, center):
-    """Clips data in the current segment"""
+def clipit(data, low, high, method, center, *, index=None):
+    """Clip a whole segment, or one sample of an already cleaned float window."""
 
     # For the center point, take the median (if center_code==0), else the mean
     if center == 'median':
         mid = np.nanmedian(data)
     else:
         mid = np.nanmean(data)
-    data = np.nan_to_num(np.asarray(data, dtype=float), nan=np.nan)
-    diff = data - mid
+    if index is None:
+        data = np.nan_to_num(np.asarray(data, dtype=float), nan=np.nan)
 
     if method == 'mad':
         cutoff = np.nanmedian(np.abs(data - mid))
@@ -19,6 +19,13 @@ def clipit(data, low, high, method, center):
         cutoff = np.nanstd(data)
 
     # Clip values high (low) times the threshold (in MAD or STDEV)
+    if index is not None:
+        diff = data[index] - mid
+        if diff > high * cutoff or diff < -low * cutoff:
+            return np.nan
+        return data[index]
+
+    diff = data - mid
     data[diff > high * cutoff] = np.nan
     data[diff < -low * cutoff] = np.nan
     return data
@@ -98,5 +105,6 @@ def slide_clip(time, data, window_length, low=3, high=3, method=None, center=Non
             idx_end += 1
         # Sample i is clipped (or kept) by the statistics of its own window only
         clipped_data[i] = clipit(
-            data[idx_start:max(idx_end, i + 1)], low, high, method, center)[i - idx_start]
+            data[idx_start:max(idx_end, i + 1)], low, high, method, center,
+            index=i - idx_start)
     return clipped_data
