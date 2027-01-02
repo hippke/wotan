@@ -482,3 +482,19 @@ Notes N-1…N-4 and N-6…N-8 of earlier drafts are now BUG-025…BUG-031.
   infinity are now set to NaN on the working copy before clipping; the input array is
   unchanged.
   Test: `test_infinite_flux_is_missing_and_does_not_hide_outlier`.
+
+
+## Changes after 2.1.7 (PRs #106 and #107 by @Bulquerque, 2027-01-02)
+
+No bug fixes; both change speed or memory only, with identical output.
+
+- `slide_clip` (#106): the window statistics are still computed on the whole window,
+  but only the sample that is kept is compared with the thresholds, instead of copying
+  and clipping the full window for every sample. About 30 % faster (20,000 points,
+  201-point window). Output identical to 2.1.7 in 1,200 random cases with NaN, +-inf
+  and all-NaN windows, for all four method/center combinations.
+- `flatten` (#107): only valid samples are sorted, and the trend is written back to
+  the input positions directly instead of through an inverse permutation. Lower peak
+  memory for unsorted input and input with missing values. Output identical to 2.1.7 in
+  60 random cases over 9 methods (shuffled and duplicate times, NaN/inf, masks).
+  Test: `test_sort_valid_points_and_restore_masked_and_missing_samples`.
