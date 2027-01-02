@@ -269,3 +269,16 @@ def test_trend_sampled_on_irregular_times_has_no_nans_in_dense_data():
     f = 1 + rng.normal(0, 1e-3, 1000)
     trend = flatten(t, f, window_length=1.0, break_tolerance=0, return_trend=True)[1]
     assert np.isfinite(trend[away_from_end(t, 1.0)]).all()
+
+
+def test_sort_valid_points_and_restore_masked_and_missing_samples():
+    time = np.array([4.1, 0.1, np.nan, 0.0, 4.0, 0.1, 2.0, 4.2, 0.2])
+    flux = np.array([1.2, 8.0, 1.0, 1.0, 1.1, 1.2, np.inf, 1.3, 1.1])
+    mask = np.array([False, True, False, False, False, False, False, False, False])
+    indices = [3, 1, 5, 8, 4, 0, 7]  # stable time order, without the two invalid samples
+    kwargs = dict(window_length=1.0, method="mean", return_trend=True)
+    reference = flatten(time[indices], flux[indices], mask=mask[indices], **kwargs)
+    result = flatten(time, flux, mask=mask, **kwargs)
+    for actual, expected in zip(result, reference):
+        np.testing.assert_array_equal(actual[indices], expected)
+        assert np.isnan(actual[[2, 6]]).all()

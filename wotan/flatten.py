@@ -276,23 +276,22 @@ def flatten(
         if not step > 0:
             raise ValueError("step must be positive")
 
-    # The sliders need ascending time. Sort internally, restore the order at the end
-    order = None
-    finite_time = time[np.isfinite(time)]
-    if len(finite_time) > 1 and np.any(np.diff(finite_time) < 0):
-        order = np.argsort(time, kind="stable")
-        time, flux, mask = time[order], flux[order], mask[order]
-
-    # Non-finite values (NaN or inf) in time or flux are invalid
-    mask_nans = ~(np.isfinite(time) & np.isfinite(flux))
-    if mask_nans.all():
+    # Keep a single mapping back to input positions. Only valid samples
+    # participate in the sort, and an already sorted, finite curve needs no copy.
+    valid = np.isfinite(time) & np.isfinite(flux)
+    n_valid = np.count_nonzero(valid)
+    if not n_valid:
         raise ValueError("time and flux contain no finite values")
-    if mask_nans.any():
-        valid = ~mask_nans
-        time_compressed, flux_compressed, mask_compressed = (
-            time[valid], flux[valid], mask[valid])
-    else:  # nothing to remove: no copies
-        time_compressed, flux_compressed, mask_compressed = time, flux, mask
+    positions = valid if n_valid < len(time) else None
+    time_compressed = time[valid] if positions is not None else time
+    if np.any(time_compressed[1:] < time_compressed[:-1]):
+        order = np.argsort(time_compressed, kind="stable")
+        positions = np.flatnonzero(valid)[order] if positions is not None else order
+        time_compressed = time_compressed[order]
+    if positions is None:
+        flux_compressed, mask_compressed = flux, mask
+    else:
+        flux_compressed, mask_compressed = flux[positions], mask[positions]
 
     # Get the indexes of the gaps
     gaps_indexes = get_gaps_indexes(time_compressed, break_tolerance=break_tolerance)
@@ -427,15 +426,16 @@ def flatten(
 
         trend_parts.append(np.asarray(trend_segment, dtype=float64).ravel())
 
-    # Insert results of valid points into original data stream
-    if mask_nans.any():
+    # Scatter the trend once so flux stays in input order throughout.
+    trend = np.concatenate(trend_parts) if len(trend_parts) > 1 else trend_parts[0]
+    if positions is None:
+        trend_lc = trend
+    else:
         trend_lc = full(len(time), nan)
-        trend_lc[~mask_nans] = np.concatenate(trend_parts)
-    else:  # all points valid: the joined segment trends are the trend
-        trend_lc = np.concatenate(trend_parts) if len(trend_parts) > 1 else trend_parts[0]
+        trend_lc[positions] = trend
     n_nonpositive = np.count_nonzero(trend_lc <= 0)
     # invalid input points always have a NaN trend; count the others
-    n_no_trend = np.count_nonzero(isnan(trend_lc)) - np.count_nonzero(mask_nans)
+    n_no_trend = np.count_nonzero(isnan(trend_lc)) - (len(time) - n_valid)
     if n_nonpositive > 0:
         warnings.warn(
             "The trend is zero or negative at %d points. flatten divides the flux by "
@@ -453,11 +453,6 @@ def flatten(
             UserWarning,
         )
     flatten_lc = flux / trend_lc
-
-    if order is not None:  # restore the order of the input
-        inverse = np.empty_like(order)
-        inverse[order] = np.arange(len(order))
-        flatten_lc, trend_lc = flatten_lc[inverse], trend_lc[inverse]
 
     if return_trend and return_nsplines:
         return flatten_lc, trend_lc, nsplines
