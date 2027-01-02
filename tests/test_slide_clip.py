@@ -144,7 +144,8 @@ def centred_window_reference(t, f, window_length, low, high, method, center):
     return out
 
 
-@pytest.mark.parametrize('method,center', [('mad', 'median'), ('std', 'mean')])
+@pytest.mark.parametrize('method', ['mad', 'std'])
+@pytest.mark.parametrize('center', ['median', 'mean'])
 def test_each_sample_is_judged_by_the_window_centred_on_it(method, center):
     # A step in level: points just before the step must be judged with their own
     # window (half low, half high), not with a window centred w/2 later.
